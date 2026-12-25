@@ -27,9 +27,14 @@ dialog{border:0;border-radius:12px;width:min(720px,95vw);background:var(--c);col
 #cetak{display:none}
 @media(max-width:700px){.wrap{display:block}nav{width:100%;display:flex;overflow:auto}nav button{width:auto;white-space:nowrap}}
 @media print{@page{size:A4;margin:1cm 2cm}header,.wrap,#toast,dialog{display:none!important}#cetak{display:block;color:#000;background:#fff;font:12pt "Times New Roman",serif}#cetak td{white-space:normal;border:0;padding:3px;vertical-align:top}}
+.logo{background:#fff;border-radius:50%;width:48px;height:48px;display:grid;place-items:center;font-size:26px}.badge{background:#fbbf24;color:#000;font-size:12px;border-radius:12px;padding:2px 10px;vertical-align:middle}
+.stat{display:flex;gap:12px;align-items:center;margin:0}.ik{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;color:#fff;font-size:22px;flex:none}small{opacity:.75}
+.dua{display:grid;grid-template-columns:2fr 1fr;gap:12px}.side{color:#fff;background:#ffffff14;border-radius:10px;padding:10px;margin-top:14px;font-size:12px}.side p{display:flex;justify-content:space-between;margin:7px 0}
+.chart{display:flex;gap:6px}.sumbu{display:flex;flex-direction:column;justify-content:space-between;height:180px;margin-top:17px;font-size:11px}.chart .bar{flex:1;overflow-x:auto}.pie3{transform:scaleY(.65);box-shadow:0 18px 0 #0005}
+@media(max-width:900px){.dua{display:block}.side{display:none}}
 </style></head><body>
-<header><div><h1>🎓 BUKU INDUK DIGITAL</h1><b id="hNama"></b></div>
-<div class="row"><button onclick="tema()">☀/☾ Tema</button><input type="color" value="#2563eb" style="width:42px;height:32px;padding:2px" title="Warna aksen" oninput="document.documentElement.style.setProperty('--a',this.value)"></div></header>
+<header><div class="row"><div class="logo">🎓</div><div><h1>BUKU INDUK DIGITAL <span class="badge" id="hJen">SD</span></h1><b id="hNama"></b></div></div>
+<div style="text-align:right"><div id="hAdm"></div><div class="row" style="justify-content:flex-end;margin-top:6px"><button onclick="tema(0)">☀ Terang</button><button onclick="tema(1)">☾ Gelap</button><input type="color" value="#2563eb" style="width:40px;height:30px;padding:2px" title="Warna aksen" oninput="document.documentElement.style.setProperty('--a',this.value)"></div></div></header>
 <div class="wrap"><nav id="nav"></nav><main id="main"></main></div>
 <dialog id="dlg"></dialog><div id="toast"></div><div id="cetak"></div>
 <input type="file" id="file" hidden>
@@ -41,7 +46,7 @@ const $=q=>document.querySelector(q),W=['#2563eb','#059669','#d97706','#db2777',
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2500)};
 const save=m=>{if(!db)return toast('Penyimpanan tidak tersedia, lakukan Backup JSON');const x=db.transaction('k','readwrite');x.objectStore('k').put(D,'d');x.oncomplete=()=>m&&toast(m);x.onerror=()=>toast('Gagal menyimpan')};
-const tema=()=>document.body.classList.toggle('gelap');
+const tema=g=>document.body.classList.toggle('gelap',!!g);
 const tglID=v=>{const d=new Date(v);return isNaN(d)?v||'-':d.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})};
 const count=(a,k)=>a.reduce((o,s)=>(o[s[k]||'-']=(o[s[k]||'-']||0)+1,o),{});
 const aktif=()=>D.s.filter(s=>!/lulus|pindah|keluar/i.test(s.status));
@@ -77,7 +82,7 @@ cetak(j.toUpperCase(),`<p style="text-align:center">Nomor: ${e($('#no').value)}<
 function pilih(fn,acc){const f=$('#file');f.accept=acc;f.value='';f.onchange=()=>f.files[0]&&fn(f.files[0]);f.click()}
 async function impor(f){if(!window.XLSX)return toast('Butuh internet untuk membaca Excel');const w=XLSX.read(await f.arrayBuffer(),{cellDates:true});const R=XLSX.utils.sheet_to_json(w.Sheets[w.SheetNames[0]],{header:1,defval:''});
 const low=r=>r.map(v=>String(v).trim().toLowerCase()),h=R.findIndex(r=>low(r).includes('nama')&&low(r).includes('nisn'));if(h<0)return toast('Kolom Nama dan NISN tidak ditemukan');
-const H=low(R[h]),c=(...n)=>H.findIndex(v=>n.includes(v));const M={nama:c('nama'),nipd:c('nipd'),nisn:c('nisn'),jk:c('jk'),tmp:c('tempat lahir'),tgl:c('tanggal lahir'),nik:c('nik'),agama:c('agama'),rombel:c('rombel saat ini','rombel'),alamat:c('alamat'),ayah:c('data ayah','nama ayah'),ibu:c('data ibu','nama ibu'),asal:c('sekolah asal'),status:c('status')};
+const H=low(R[h]),c=(...n)=>H.findIndex(v=>n.includes(v));const M={nama:c('nama'),nipd:c('nipd'),nisn:c('nisn'),jk:c('jk'),tmp:c('tempat lahir'),tgl:c('tanggal lahir'),nik:c('nik'),agama:c('agama'),rombel:c('rombel saat ini','rombel'),alamat:c('alamat'),ayah:c('data ayah','nama ayah'),ibu:c('data ibu','nama ibu'),asal:c('sekolah asal'),rt:c('rt'),rw:c('rw'),dusun:c('dusun'),status:c('status')};
 let baru=0,ubah=0;for(const r of R.slice(h+1)){if(!String(r[M.nama]??'').trim())continue;const s={};for(const k in M){let v=r[M[k]]??'';if(v instanceof Date){const d=new Date(+v+432e5);v=[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-')}s[k]=String(v).trim()}s.status=s.status||'Aktif';
 const i=D.s.findIndex(x=>s.nisn?x.nisn===s.nisn:x.nama===s.nama&&x.tgl===s.tgl);if(i<0){D.s.push(s);baru++}else{D.s[i]={...D.s[i],...s,status:M.status<0?D.s[i].status:s.status};ubah++}}
 save(`${baru} siswa baru, ${ubah} diperbarui`);show()}
@@ -88,4 +93,22 @@ async function restore(f){try{const x=JSON.parse(await f.text());if(!Array.isArr
 function contoh(){if(D.s.length&&!confirm('Ganti data dengan data contoh?'))return;D.s=Array.from({length:120},(_,n)=>({nama:'Siswa Contoh '+(n+1),nipd:String(2600+n),nisn:String(1000000000+n),jk:n%2?'P':'L',tmp:'Bekasi',tgl:`${2019-n%6}-0${1+n%9}-15`,agama:n%17?'Islam':'Kristen',rombel:(1+n%6)+(n%12<6?'A':'B'),status:'Aktif'}));save('Data contoh dimuat');show()}
 const o=indexedDB.open('bukuinduk',1);o.onupgradeneeded=()=>o.result.createObjectStore('k');
 o.onsuccess=()=>{db=o.result;const g=db.transaction('k').objectStore('k').get('d');g.onsuccess=()=>{D=g.result||D;show()}};o.onerror=()=>show();
+</script><script>
+Object.assign(F,{rt:'RT',rw:'RW',dusun:'Dusun'});
+function grafik(o){const top=Math.ceil(Math.max(1,...Object.values(o))/10)*10;return `<div class="chart"><div class="sumbu">${[4,3,2,1,0].map(n=>`<span>${top*n/4}</span>`).join('')}</div><div class="bar">${Object.entries(o).map(([k,v],i)=>`<div title="${e(k)}: ${v} siswa">${v}<i style="height:${v/top*180}px;background:${W[i%7]}"></i>${e(k)}</div>`).join('')}</div></div>`}
+const pie3=(t,o)=>pie(t,o).replace('class="pie"','class="pie pie3"');
+P.Dashboard=()=>{const a=aktif(),j=count(a,'jk'),r=count(a,'rombel'),n=a.length||1,nr=Object.keys(r).filter(k=>k!=='-').length;
+const kartu=[['👥','#111827','TOTAL SISWA',a.length,'✔ Tercatat di Buku Induk'],['♂','#2563eb','LAKI-LAKI',j.L||0,((j.L||0)/n*100).toFixed(1)+'% dari total'],['♀','#db2777','PEREMPUAN',j.P||0,((j.P||0)/n*100).toFixed(1)+'% dari total'],['▤','#d97706','JUMLAH ROMBEL',nr,Object.entries(count(a,'agama')).map(([k,v])=>e(k)+': '+v).join(' • ')||'-']];
+return `<div class="row" style="justify-content:space-between"><div><h2 style="margin:0">Dashboard Statistik</h2><small>Ringkasan data peserta didik <b>${e(D.i.nama)}</b> • Admin: ${e(D.i.admin||'-')}</small></div><div class="row"><button onclick="pilih(impor,'.xlsx,.xls')">📄 Impor Excel Dapodik</button><button style="background:#111827" onclick="contoh()">🗄 Muat Data Contoh</button></div></div>
+<div class="grid">${kartu.map(k=>`<div class="card stat"><div class="ik" style="background:${k[1]}">${k[0]}</div><div><small>${k[2]}</small><div class="big">${k[3]}</div><small>${k[4]}</small></div></div>`).join('')}</div>
+<div class="dua"><div class="card"><b>Grafik Batang — Siswa per Rombel</b><br><small>Distribusi peserta didik aktif pada setiap rombongan belajar</small>${grafik(Object.fromEntries(rombel().filter(k=>r[k]).map(k=>[k,r[k]])))}</div><div>${pie3('Grafik Lingkaran 3D — Jenis Kelamin',Object.fromEntries(Object.entries(j).map(([k,v])=>[{L:'Laki-laki',P:'Perempuan'}[k]||k,v])))}${pie3('Grafik Lingkaran 3D — Agama',count(a,'agama'))}</div></div>`};
+P.Pengaturan=()=>{const f=(k,w=2)=>`<label style="grid-column:span ${w}">${I[k]}${k==='jenjang'?`<select id="i_jenjang">${['PAUD','TK','SD'].map(x=>`<option ${D.i.jenjang===x?'selected':''}>${x}</option>`).join('')}</select>`:`<input id="i_${k}" value="${e(D.i[k])}">`}</label>`;
+return `<h2 style="margin:0">Pengaturan</h2><small>Konfigurasi fleksibel agar bisa digunakan oleh sekolah lain tingkat <b>PAUD, TK, maupun SD</b>.</small><div class="dua" style="margin-top:12px"><div class="card"><b>🏫 Identitas Sekolah</b><div style="display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:10px 0">${f('nama',4)}${f('jenjang')}${f('ta')}${f('npsn')}${f('email')}${f('alamat',6)}${f('kec')}${f('kab')}${f('prov')}${f('kepsek',3)}${f('nip',3)}${f('admin',6)}</div><button style="width:100%;background:#111827" onclick="simpanSekolah()">💾 Simpan Pengaturan Sekolah</button></div>
+<div><div class="card"><b>🖼 Upload Kop Surat (JPG / PNG)</b><br><small>Margin surat: atas 1cm, bawah 1cm, kiri 2cm, kanan 2cm</small><div style="border:2px dashed var(--l);padding:10px;margin:8px 0;text-align:center">${D.kop?`<img src="${e(D.kop)}" style="max-width:100%;max-height:120px">`:'Belum ada gambar Kop Surat (menggunakan kop teks standar)'}</div><div class="row"><button style="flex:1" onclick="pilih(kop,'image/*')">⬆ Upload Kop Surat</button><button class="r" onclick="D.kop='';save('Kop dihapus');show()">🗑 Hapus</button></div></div>
+<div class="card"><b>🗄 Manajemen IndexedDB & Backup</b><p>Jumlah tersimpan: <b>${D.s.length} siswa</b></p><div class="row"><button class="g" style="flex:1" onclick="unduh()">⬇ Backup JSON</button><button class="y" style="flex:1" onclick="pilih(restore,'.json')">⬆ Restore JSON</button></div><p><button class="r" style="width:100%" onclick="tanyaReset()">↺ Kosongkan & Reset ke Data Awal</button></p></div></div></div>`};
+function tanyaReset(){$('#dlg').innerHTML='<div style="text-align:center"><h2>⚠️</h2><h3>Kosongkan & Reset Data</h3><p>Seluruh data siswa dan Identitas Sekolah akan dibersihkan dari penyimpanan. Lanjutkan?</p><button style="background:#64748b" onclick="dlg.close()">Batal</button> <button class="r" onclick="reset()">Ya, Lanjutkan</button></div>';$('#dlg').showModal()}
+function reset(){D={s:[],i:{nama:D.i.nama,jenjang:D.i.jenjang,ta:D.i.ta},kop:''};$('#dlg').close();save('Semua data dibersihkan');show()}
+const tampilLama=show;
+show=function(p){tampilLama(p);const j=count(aktif(),'jk');$('#hNama').textContent=D.i.nama;$('#hJen').textContent=D.i.jenjang;$('#hAdm').innerHTML='👤 Admin: <b>'+e(D.i.admin||'-')+'</b>';
+$('#nav').insertAdjacentHTML('beforeend',`<div class="side"><b>Status Penyimpanan</b>${[['Total Siswa',aktif().length],['Laki-laki (L)',j.L||0],['Perempuan (P)',j.P||0],['Jumlah Rombel',rombel().filter(r=>r!=='-').length]].map(x=>`<p><span>${x[0]}</span><b>${x[1]}</b></p>`).join('')}</div><div class="side" style="text-align:center">Multi-Jenjang: PAUD • TK • SD<br>IndexedDB Offline Storage</div>`)};
 </script></body></html>
