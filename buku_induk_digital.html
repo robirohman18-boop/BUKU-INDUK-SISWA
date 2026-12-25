@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Buku Induk Digital</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--n:#0d2240;--a:#2563eb;--bg:#eaf6fd;--c:#fff;--t:#14213d;--l:#dbe4ee}
+.gelap{--bg:#0b1220;--c:#162033;--t:#e5ecf6;--l:#2b3a55}
+*{box-sizing:border-box}body{margin:0;font:14px system-ui,sans-serif;background:var(--bg);color:var(--t)}
+header{background:var(--n);color:#fff;padding:12px 20px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+header h1{margin:0;font-size:22px}.wrap{display:flex;min-height:90vh}
+nav{background:var(--n);width:200px;padding:10px;flex:none}
+nav button{display:block;width:100%;text-align:left;background:none;margin:3px 0}
+nav button.on{background:#ffffff22;border-left:4px solid #fbbf24}
+main{flex:1;padding:18px;min-width:0}
+button,.btn{background:var(--a);color:#fff;border:0;border-radius:7px;padding:8px 12px;cursor:pointer;font:600 13px system-ui}
+.g{background:#059669}.r{background:#dc2626}.y{background:#d97706}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:12px 0}
+.card{background:var(--c);border:1px solid var(--l);border-radius:12px;padding:14px;margin-bottom:12px;overflow:auto}
+.big{font-size:28px;font-weight:800}
+input,select{width:100%;padding:8px;border:1px solid var(--l);border-radius:7px;background:var(--c);color:var(--t)}
+label{font-size:12px;font-weight:600}table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid var(--l);padding:7px;text-align:left;white-space:nowrap}
+.bar{display:flex;align-items:flex-end;gap:5px;height:220px}.bar div{flex:1;min-width:18px;text-align:center;font-size:11px}.bar i{display:block;border-radius:4px 4px 0 0}
+.pie{width:130px;height:130px;border-radius:50%;margin:8px auto;box-shadow:0 9px 0 #0003}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>input,.row>select{width:auto}
+#toast{position:fixed;right:16px;bottom:16px;background:#059669;color:#fff;padding:12px 16px;border-radius:9px;display:none}
+dialog{border:0;border-radius:12px;width:min(720px,95vw);background:var(--c);color:var(--t)}
+#cetak{display:none}
+@media(max-width:700px){.wrap{display:block}nav{width:100%;display:flex;overflow:auto}nav button{width:auto;white-space:nowrap}}
+@media print{@page{size:A4;margin:1cm 2cm}header,.wrap,#toast,dialog{display:none!important}#cetak{display:block;color:#000;background:#fff;font:12pt "Times New Roman",serif}#cetak td{white-space:normal;border:0;padding:3px;vertical-align:top}}
+</style></head><body>
+<header><div><h1>🎓 BUKU INDUK DIGITAL</h1><b id="hNama"></b></div>
+<div class="row"><button onclick="tema()">☀/☾ Tema</button><input type="color" value="#2563eb" style="width:42px;height:32px;padding:2px" title="Warna aksen" oninput="document.documentElement.style.setProperty('--a',this.value)"></div></header>
+<div class="wrap"><nav id="nav"></nav><main id="main"></main></div>
+<dialog id="dlg"></dialog><div id="toast"></div><div id="cetak"></div>
+<input type="file" id="file" hidden>
+<script>
+const F={nama:'Nama Lengkap',nipd:'NIPD',nisn:'NISN',jk:'JK (L/P)',tmp:'Tempat Lahir',tgl:'Tanggal Lahir (TTTT-BB-HH)',nik:'NIK',agama:'Agama',rombel:'Rombel',alamat:'Alamat',ayah:'Nama Ayah',ibu:'Nama Ibu',asal:'Sekolah Asal',status:'Status (Aktif/Lulus/Pindah)'};
+const I={nama:'Nama Sekolah',jenjang:'Jenjang',ta:'Tahun Ajaran',npsn:'NPSN',email:'Email',alamat:'Alamat',kec:'Kecamatan',kab:'Kabupaten/Kota',prov:'Provinsi',kepsek:'Nama Kepala Sekolah',nip:'NIP Kepala Sekolah',admin:'Nama Admin'};
+let D={s:[],i:{nama:'SDN CIBUNTU 01',jenjang:'SD',ta:'2026/2027'},kop:''},db,page='Dashboard';
+const $=q=>document.querySelector(q),W=['#2563eb','#059669','#d97706','#db2777','#7c3aed','#0891b2','#65a30d'];
+const e=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2500)};
+const save=m=>{if(!db)return toast('Penyimpanan tidak tersedia, lakukan Backup JSON');const x=db.transaction('k','readwrite');x.objectStore('k').put(D,'d');x.oncomplete=()=>m&&toast(m);x.onerror=()=>toast('Gagal menyimpan')};
+const tema=()=>document.body.classList.toggle('gelap');
+const tglID=v=>{const d=new Date(v);return isNaN(d)?v||'-':d.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})};
+const count=(a,k)=>a.reduce((o,s)=>(o[s[k]||'-']=(o[s[k]||'-']||0)+1,o),{});
+const aktif=()=>D.s.filter(s=>!/lulus|pindah|keluar/i.test(s.status));
+const rombel=()=>Object.keys(count(D.s,'rombel')).sort((a,b)=>a.localeCompare(b,'id',{numeric:true}));
+function pie(t,o){let n=0,tot=Object.values(o).reduce((a,b)=>a+b,0)||1;const g=Object.values(o).map((v,i)=>`${W[i%7]} ${n/tot*100}% ${(n+=v)/tot*100}%`);
+return `<div class="card"><b>${t}</b><div class="pie" style="background:conic-gradient(${g.join()||'#ccc 0 100%'})"></div>${Object.entries(o).map(([k,v],i)=>`<div><span style="color:${W[i%7]}">●</span> ${e(k)}: ${v} (${(v/tot*100).toFixed(1)}%)</div>`).join('')}</div>`}
+function bars(t,o){const m=Math.max(1,...Object.values(o));return `<div class="card"><b>${t}</b><div class="bar">${Object.entries(o).map(([k,v],i)=>`<div>${v}<i style="height:${v/m*180}px;background:${W[i%7]}"></i>${e(k)}</div>`).join('')}</div></div>`}
+const usia=s=>{const d=new Date(s.tgl),now=new Date();if(isNaN(d))return'-';let u=now.getFullYear()-d.getFullYear();if(now<new Date(now.getFullYear(),d.getMonth(),d.getDate()))u--;return u};
+
+const P={
+Dashboard(){const a=aktif(),j=count(a,'jk'),r=count(a,'rombel');return `<h2>Dashboard Statistik</h2><div class="row"><button onclick="pilih(impor,'.xlsx,.xls')">📥 Impor Excel Dapodik</button><button class="y" onclick="contoh()">Muat Data Contoh</button></div>
+<div class="grid">${[['Total Siswa Aktif',a.length],['Laki-laki',j.L||0],['Perempuan',j.P||0],['Jumlah Rombel',Object.keys(r).length]].map(x=>`<div class="card">${x[0]}<div class="big">${x[1]}</div></div>`).join('')}</div>
+${bars('Siswa per Rombel',Object.fromEntries(rombel().filter(k=>r[k]).map(k=>[k,r[k]])))}<div class="grid">${pie('Jenis Kelamin',j)}${pie('Agama',count(a,'agama'))}${pie('Status Semua Data',count(D.s,'status'))}</div>`},
+'Buku Induk'(){return `<h2>Buku Induk Siswa</h2><div class="row"><input id="q" placeholder="Cari nama/NISN/NIPD" oninput="tabel()"><select id="fr" onchange="tabel()"><option value="">Semua rombel</option>${rombel().map(r=>`<option>${e(r)}</option>`).join('')}</select><button class="g" onclick="edit(-1)">+ Siswa</button><button class="y" onclick="ekspor()">Ekspor Excel</button></div><div class="card" id="tb"></div>`},
+'Cetak Surat'(){return `<h2>Cetak Surat</h2><div class="card"><label>Jenis surat</label><select id="js"><option>Surat Keterangan Aktif Sekolah</option><option>Surat Keterangan Berkelakuan Baik</option><option>Surat Keterangan Pindah Sekolah</option><option>Surat Keterangan Lulus</option></select><label>Siswa</label><select id="sw">${D.s.map((s,i)=>`<option value="${i}">${e(s.nama)} (${e(s.rombel)})</option>`).join('')}</select><label>Nomor surat</label><input id="no" value="421.2/    /SD/${new Date().getFullYear()}"><p><button onclick="surat()">🖨 Cetak</button></p></div>`},
+'Rekap Usia'(){const a=aktif().map(s=>({...s,u:String(usia(s))}));return `<h2>Rekap Usia (per hari ini)</h2>${bars('Siswa menurut umur (tahun)',count(a,'u'))}<div class="card"><table><tr><th>Rombel<th>L<th>P<th>Jumlah</tr>${rombel().map(r=>{const x=a.filter(s=>(s.rombel||'-')===r),j=count(x,'jk');return `<tr><td>${e(r)}<td>${j.L||0}<td>${j.P||0}<td>${x.length}`}).join('')}</table></div>`},
+Pengaturan(){return `<h2>Pengaturan</h2><div class="card"><div class="grid">${Object.entries(I).map(([k,l])=>`<label>${l}<input id="i_${k}" value="${e(D.i[k])}"></label>`).join('')}</div><button onclick="simpanSekolah()">💾 Simpan</button></div>
+<div class="card"><b>Kop Surat (JPG/PNG)</b><br>${D.kop?`<img src="${e(D.kop)}" style="max-width:100%;max-height:140px">`:'Belum ada'}<p class="row"><button onclick="pilih(kop,'image/*')">Unggah</button><button class="r" onclick="D.kop='';save('Kop dihapus');show()">Hapus</button></p></div>
+<div class="card row"><button class="g" onclick="unduh()">Backup JSON</button><button class="y" onclick="pilih(restore,'.json')">Restore JSON</button><button class="r" onclick="if(confirm('Hapus seluruh data siswa?')){D.s=[];save('Data dikosongkan');show()}">Kosongkan Data Siswa</button></div>`}};
+
+function show(p=page){page=p;$('#hNama').textContent=D.i.nama+(D.i.admin?' • Admin: '+D.i.admin:'');$('#nav').innerHTML=Object.keys(P).map(k=>`<button class="${k===p?'on':''}" onclick="show('${k}')">${k}</button>`).join('');$('#main').innerHTML=P[p]();if(p==='Buku Induk')tabel()}
+function tabel(){const q=$('#q').value.toLowerCase(),r=$('#fr').value;const x=D.s.map((s,i)=>[s,i]).filter(([s])=>(!r||s.rombel===r)&&`${s.nama} ${s.nisn} ${s.nipd}`.toLowerCase().includes(q));
+$('#tb').innerHTML=`${x.length} siswa<table><tr><th>No<th>Nama<th>NIPD<th>NISN<th>JK<th>Rombel<th>Status<th>Aksi</tr>${x.slice(0,200).map(([s,i],n)=>`<tr><td>${n+1}<td>${e(s.nama)}<td>${e(s.nipd)}<td>${e(s.nisn)}<td>${e(s.jk)}<td>${e(s.rombel)}<td>${e(s.status)}<td><button onclick="edit(${i})">Edit</button> <button class="g" onclick="lembar(${i})">Cetak</button> <button class="r" onclick="hapus(${i})">Hapus</button>`).join('')}</table>${x.length>200?'Menampilkan 200 pertama; gunakan pencarian.':''}`}
+function edit(i){const s=D.s[i]||{status:'Aktif'};$('#dlg').innerHTML=`<h3>Data Siswa</h3><div class="grid">${Object.entries(F).map(([k,l])=>`<label>${l}<input id="f_${k}" value="${e(s[k])}"></label>`).join('')}</div><button onclick="simpan(${i})">Simpan</button> <button class="r" onclick="dlg.close()">Batal</button>`;$('#dlg').showModal()}
+function simpan(i){const s={};for(const k in F)s[k]=$('#f_'+k).value.trim();s.jk=s.jk.toUpperCase();if(!s.nama)return alert('Nama wajib diisi');i<0?D.s.push(s):D.s[i]=s;$('#dlg').close();save('Data disimpan');show()}
+function hapus(i){if(confirm('Hapus '+D.s[i].nama+'?')){D.s.splice(i,1);save('Data dihapus');show()}}
+function simpanSekolah(){for(const k in I)D.i[k]=$('#i_'+k).value.trim();save('Pengaturan sekolah disimpan');show()}
+const baris=a=>`<table style="margin-left:20px">${a.map(([k,v])=>`<tr><td style="width:190px">${k}<td>:<td>${e(v||'-')}`).join('')}</table>`;
+function cetak(judul,isi){const i=D.i;$('#cetak').innerHTML=`${D.kop?`<img src="${e(D.kop)}" style="width:100%">`:`<div style="text-align:center;border-bottom:3px double"><h2 style="margin:0">${e(i.nama)}</h2>${e([i.alamat,i.kec,i.kab,i.prov].filter(Boolean).join(', '))}<br>NPSN: ${e(i.npsn||'-')}</div>`}<h3 style="text-align:center;text-decoration:underline">${judul}</h3>${isi}<div style="margin:30px 0 0 auto;width:260px">${e(i.kab||'..........')}, ${tglID(new Date())}<br>Kepala Sekolah<br><br><br><br><b><u>${e(i.kepsek||'..........')}</u></b><br>NIP. ${e(i.nip||'-')}</div>`;const g=$('#cetak img');g&&!g.complete?g.onload=()=>print():print()}
+function lembar(i){const s=D.s[i];cetak('LEMBAR BUKU INDUK SISWA',baris(Object.entries(F).map(([k,l])=>[l.split(' (')[0],k==='tgl'?tglID(s.tgl):s[k]])))}
+function surat(){const s=D.s[$('#sw').value];if(!s)return toast('Belum ada siswa');const j=$('#js').value,ket={Aktif:`adalah benar siswa aktif pada tahun ajaran ${e(D.i.ta)}.`,Baik:'selama menjadi siswa berkelakuan baik.',Pindah:'mengajukan pindah dari sekolah ini.',Lulus:`telah dinyatakan lulus pada tahun ajaran ${e(D.i.ta)}.`}[j.match(/Aktif|Baik|Pindah|Lulus/)[0]];
+cetak(j.toUpperCase(),`<p style="text-align:center">Nomor: ${e($('#no').value)}</p><p>Yang bertanda tangan di bawah ini, Kepala ${e(D.i.nama)}, menerangkan bahwa:</p>${baris([['Nama',s.nama],['NIPD / NISN',(s.nipd||'-')+' / '+(s.nisn||'-')],['Tempat, Tanggal Lahir',(s.tmp||'-')+', '+tglID(s.tgl)],['Kelas',s.rombel],['Nama Orang Tua',s.ayah||s.ibu]])}<p>${ket}</p><p>Demikian surat ini dibuat untuk dipergunakan sebagaimana mestinya.</p>`)}
+function pilih(fn,acc){const f=$('#file');f.accept=acc;f.value='';f.onchange=()=>f.files[0]&&fn(f.files[0]);f.click()}
+async function impor(f){if(!window.XLSX)return toast('Butuh internet untuk membaca Excel');const w=XLSX.read(await f.arrayBuffer(),{cellDates:true});const R=XLSX.utils.sheet_to_json(w.Sheets[w.SheetNames[0]],{header:1,defval:''});
+const low=r=>r.map(v=>String(v).trim().toLowerCase()),h=R.findIndex(r=>low(r).includes('nama')&&low(r).includes('nisn'));if(h<0)return toast('Kolom Nama dan NISN tidak ditemukan');
+const H=low(R[h]),c=(...n)=>H.findIndex(v=>n.includes(v));const M={nama:c('nama'),nipd:c('nipd'),nisn:c('nisn'),jk:c('jk'),tmp:c('tempat lahir'),tgl:c('tanggal lahir'),nik:c('nik'),agama:c('agama'),rombel:c('rombel saat ini','rombel'),alamat:c('alamat'),ayah:c('data ayah','nama ayah'),ibu:c('data ibu','nama ibu'),asal:c('sekolah asal'),status:c('status')};
+let baru=0,ubah=0;for(const r of R.slice(h+1)){if(!String(r[M.nama]??'').trim())continue;const s={};for(const k in M){let v=r[M[k]]??'';if(v instanceof Date){const d=new Date(+v+432e5);v=[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-')}s[k]=String(v).trim()}s.status=s.status||'Aktif';
+const i=D.s.findIndex(x=>s.nisn?x.nisn===s.nisn:x.nama===s.nama&&x.tgl===s.tgl);if(i<0){D.s.push(s);baru++}else{D.s[i]={...D.s[i],...s,status:M.status<0?D.s[i].status:s.status};ubah++}}
+save(`${baru} siswa baru, ${ubah} diperbarui`);show()}
+function ekspor(){if(!window.XLSX)return toast('Butuh internet untuk ekspor Excel');const w=XLSX.utils.book_new();XLSX.utils.book_append_sheet(w,XLSX.utils.json_to_sheet(D.s.map(s=>Object.fromEntries(Object.entries(F).map(([k,l])=>[l.split(' (')[0],s[k]||''])))),'Buku Induk');XLSX.writeFile(w,'buku_induk.xlsx')}
+function kop(f){const r=new FileReader();r.onload=()=>{D.kop=r.result;save('Kop surat disimpan');show()};r.readAsDataURL(f)}
+function unduh(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download='backup_buku_induk.json';a.click()}
+async function restore(f){try{const x=JSON.parse(await f.text());if(!Array.isArray(x.s)||!x.i)throw 0;if(!confirm('Ganti data saat ini dengan isi backup?'))return;D=x;save('Data dipulihkan');show()}catch{toast('Berkas backup tidak valid')}}
+function contoh(){if(D.s.length&&!confirm('Ganti data dengan data contoh?'))return;D.s=Array.from({length:120},(_,n)=>({nama:'Siswa Contoh '+(n+1),nipd:String(2600+n),nisn:String(1000000000+n),jk:n%2?'P':'L',tmp:'Bekasi',tgl:`${2019-n%6}-0${1+n%9}-15`,agama:n%17?'Islam':'Kristen',rombel:(1+n%6)+(n%12<6?'A':'B'),status:'Aktif'}));save('Data contoh dimuat');show()}
+const o=indexedDB.open('bukuinduk',1);o.onupgradeneeded=()=>o.result.createObjectStore('k');
+o.onsuccess=()=>{db=o.result;const g=db.transaction('k').objectStore('k').get('d');g.onsuccess=()=>{D=g.result||D;show()}};o.onerror=()=>show();
+</script></body></html>
